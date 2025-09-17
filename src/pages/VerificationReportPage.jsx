@@ -144,7 +144,13 @@ const VerificationReportPage = ({ user }) => {
     );
   }
 
-  const riskLevel = getRiskLevel(result.riskScore);
+  const safeDetails = result.details || {};
+  const mismatchedFields = Array.isArray(result.mismatchedFields) ? result.mismatchedFields : [];
+  const verificationDate = result.verificationDate || new Date().toISOString();
+  const computedRisk = Number.isFinite(result.riskScore) ? result.riskScore : Math.max(1, 100 - (result.confidence || 0));
+  const verifiedBy = result.verifiedBy || 'Automated Verification';
+  const riskLevel = getRiskLevel(computedRisk);
+  const isInvalid = result.status === 'invalid';
 
   return (
     <div className="verification-report-page">
@@ -173,7 +179,7 @@ const VerificationReportPage = ({ user }) => {
 
         <div className="report-content">
           <div className="report-main">
-            <div className="status-card card animate-fadeInUp">
+            <div className={`status-card card animate-fadeInUp ${isInvalid ? 'invalid' : ''}`}>
               <div className="status-header">
                 <div className="status-icon">
                   <i 
@@ -189,6 +195,7 @@ const VerificationReportPage = ({ user }) => {
                     {result.status === 'verified' && 'This certificate has been successfully verified and is authentic.'}
                     {result.status === 'suspicious' && 'This certificate shows some inconsistencies that require further investigation.'}
                     {result.status === 'forged' && 'This certificate has been identified as fraudulent or tampered with.'}
+                    {result.status === 'invalid' && 'The uploaded document appears to be a non-academic document (e.g., resume, invoice, ticket).'}
                   </p>
                 </div>
               </div>
@@ -218,63 +225,63 @@ const VerificationReportPage = ({ user }) => {
               <div className="details-grid">
                 <div className="detail-item">
                   <label>Student Name</label>
-                  <span className={result.mismatchedFields.includes('studentName') ? 'mismatched' : ''}>
-                    {result.details.studentName}
+                  <span className={mismatchedFields.includes('studentName') ? 'mismatched' : ''}>
+                    {safeDetails.studentName || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Roll Number</label>
-                  <span className={result.mismatchedFields.includes('rollNo') ? 'mismatched' : ''}>
-                    {result.details.rollNo}
+                  <span className={mismatchedFields.includes('rollNo') ? 'mismatched' : ''}>
+                    {safeDetails.rollNo || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Course</label>
-                  <span className={result.mismatchedFields.includes('course') ? 'mismatched' : ''}>
-                    {result.details.course}
+                  <span className={mismatchedFields.includes('course') ? 'mismatched' : ''}>
+                    {safeDetails.course || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Issue Date</label>
-                  <span className={result.mismatchedFields.includes('issueDate') ? 'mismatched' : ''}>
-                    {new Date(result.details.issueDate).toLocaleDateString()}
+                  <span className={mismatchedFields.includes('issueDate') ? 'mismatched' : ''}>
+                    {safeDetails.issueDate ? new Date(safeDetails.issueDate).toLocaleDateString() : '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Issuing Institution</label>
-                  <span className={result.mismatchedFields.includes('issuingInstitution') ? 'mismatched' : ''}>
-                    {result.details.issuingInstitution}
+                  <span className={mismatchedFields.includes('issuingInstitution') ? 'mismatched' : ''}>
+                    {safeDetails.issuingInstitution || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Grade</label>
-                  <span className={result.mismatchedFields.includes('grade') ? 'mismatched' : ''}>
-                    {result.details.grade}
+                  <span className={mismatchedFields.includes('grade') ? 'mismatched' : ''}>
+                    {safeDetails.grade || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>CGPA</label>
-                  <span className={result.mismatchedFields.includes('cgpa') ? 'mismatched' : ''}>
-                    {result.details.cgpa}
+                  <span className={mismatchedFields.includes('cgpa') ? 'mismatched' : ''}>
+                    {safeDetails.cgpa || '—'}
                   </span>
                 </div>
                 <div className="detail-item">
                   <label>Duration</label>
-                  <span className={result.mismatchedFields.includes('duration') ? 'mismatched' : ''}>
-                    {result.details.duration}
+                  <span className={mismatchedFields.includes('duration') ? 'mismatched' : ''}>
+                    {safeDetails.duration || '—'}
                   </span>
                 </div>
               </div>
             </div>
 
-            {result.mismatchedFields.length > 0 && (
+            {mismatchedFields.length > 0 && (
               <div className="mismatch-warning card animate-fadeInUp">
                 <div className="warning-header">
                   <i className="fas fa-exclamation-triangle"></i>
                   <h3>Fields Requiring Attention</h3>
                 </div>
                 <div className="mismatched-fields">
-                  {result.mismatchedFields.map((field, index) => (
+                  {mismatchedFields.map((field, index) => (
                     <div key={index} className="mismatched-field">
                       <i className="fas fa-times"></i>
                       <span>{field}</span>
@@ -296,11 +303,11 @@ const VerificationReportPage = ({ user }) => {
                   <div 
                     className="risk-progress"
                     style={{ 
-                      background: `conic-gradient(${riskLevel.color} ${result.riskScore * 3.6}deg, var(--bg-tertiary) 0deg)`
+                      background: `conic-gradient(${riskLevel.color} ${computedRisk * 3.6}deg, var(--bg-tertiary) 0deg)`
                     }}
                   >
                     <div className="risk-inner">
-                      <span className="risk-value">{result.riskScore}</span>
+                      <span className="risk-value">{computedRisk}</span>
                       <span className="risk-label">Risk</span>
                     </div>
                   </div>
@@ -323,16 +330,17 @@ const VerificationReportPage = ({ user }) => {
                 </div>
                 <div className="info-item">
                   <label>Verified By</label>
-                  <span>{result.verifiedBy}</span>
+                  <span>{verifiedBy}</span>
                 </div>
                 <div className="info-item">
                   <label>Verification Date</label>
-                  <span>{new Date(result.verificationDate).toLocaleString()}</span>
+                  <span>{new Date(verificationDate).toLocaleString()}</span>
                 </div>
                 <div className="info-item">
                   <label>Confidence</label>
                   <span>{result.confidence}%</span>
                 </div>
+                {/* OCR preview intentionally removed for cleaner UI */}
               </div>
             </div>
 

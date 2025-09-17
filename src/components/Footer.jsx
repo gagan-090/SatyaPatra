@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import logoImage from '../assets/Gemini_Generated_Image_n6okrpn6okrpn6ok-removebg-preview.png';
 
 const Footer = () => {
   return (
@@ -8,8 +9,11 @@ const Footer = () => {
         <div className="footer-content">
           <div className="footer-section">
             <div className="footer-brand">
-              <i className="fas fa-shield-alt"></i>
-              <span>Authenticity Validator</span>
+              <img 
+                src={logoImage} 
+                alt="SatyaPatra Logo" 
+                className="footer-logo"
+              />
             </div>
             <p className="footer-description">
               Secure, scalable, and AI-powered verification for students, institutions, and employers.
@@ -60,7 +64,7 @@ const Footer = () => {
 
         <div className="footer-bottom">
           <div className="footer-copyright">
-            <p>&copy; 2024 Authenticity Validator for Academia. All rights reserved.</p>
+            <p>&copy; 2024 SatyaPatra for Academia. All rights reserved.</p>
           </div>
           <div className="footer-legal">
             <a href="#privacy">Privacy</a>
@@ -94,15 +98,14 @@ const Footer = () => {
         .footer-brand {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
-          font-size: var(--font-size-xl);
-          font-weight: 800;
-          color: var(--text-primary);
+          justify-content: flex-start;
         }
 
-        .footer-brand i {
-          color: var(--primary-blue);
-          font-size: var(--font-size-2xl);
+        .footer-logo {
+          height: 72px;
+          width: auto;
+          object-fit: contain;
+          filter: drop-shadow(0 2px 4px rgba(59, 130, 246, 0.3));
         }
 
         .footer-description {

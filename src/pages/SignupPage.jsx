@@ -1,18 +1,42 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import logoImage from '../assets/Gemini_Generated_Image_n6okrpn6okrpn6ok-removebg-preview.png';
 
-const SignupPage = ({ onLogin }) => {
+const SignupPage = () => {
+  const [userType, setUserType] = useState('institute');
   const [formData, setFormData] = useState({
+    // Common fields
     fullName: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'student'
+    phone: '',
+
+    // Institute-specific fields
+    instituteName: '',
+    instituteCode: '',
+    instituteType: '',
+    establishedYear: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: '',
+    website: '',
+    affiliatedUniversity: '',
+    accreditation: '',
+
+    // Student-specific fields
+    studentId: '',
+    course: '',
+    semester: '',
+    enrollmentYear: ''
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [passwordStrength, setPasswordStrength] = useState(0);
   const navigate = useNavigate();
+  const { signUp } = useAuth();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -66,65 +90,91 @@ const SignupPage = ({ onLogin }) => {
     }
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Mock signup logic
-      const mockUser = {
-        id: 1,
-        name: formData.fullName,
-        email: formData.email,
-        role: formData.role,
-        avatar: null
+      // Prepare user data based on user type
+      const userData = {
+        displayName: formData.fullName,
+        userType: userType,
+        phone: formData.phone
       };
 
-      onLogin(mockUser);
-      
-      // Redirect based on role
-      const redirectPath = getRedirectPath(formData.role);
-      navigate(redirectPath);
+      // Add role-specific data
+      if (userType === 'institute') {
+        userData.instituteData = {
+          instituteName: formData.instituteName,
+          instituteCode: formData.instituteCode,
+          instituteType: formData.instituteType,
+          establishedYear: formData.establishedYear,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          pincode: formData.pincode,
+          website: formData.website,
+          affiliatedUniversity: formData.affiliatedUniversity,
+          accreditation: formData.accreditation
+        };
+        // For institutes, use email as displayName since we don't have fullName
+        userData.displayName = formData.instituteName || formData.email.split('@')[0];
+      } else if (userType === 'student') {
+        userData.studentData = {
+          studentId: formData.studentId,
+          course: formData.course,
+          semester: formData.semester,
+          enrollmentYear: formData.enrollmentYear
+        };
+      }
+
+      const { data, error } = await signUp(formData.email, formData.password, userData);
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.user) {
+        console.log('Signup successful:', data.user);
+        navigate('/login', {
+          state: {
+            notice: data.message || 'Registration successful! Please check your email to verify your account.',
+            userType: userType
+          }
+        });
+      }
     } catch (err) {
-      setError('Failed to create account. Please try again.');
+      console.error('Registration error:', err);
+      setError(err.message || 'Failed to create account.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getRedirectPath = (role) => {
-    switch (role) {
-      case 'admin':
-        return '/admin';
-      case 'institution':
-        return '/institution';
-      case 'employer':
-        return '/verify';
-      case 'student':
-        return '/verify';
-      default:
-        return '/';
-    }
-  };
-
   return (
-    <div className="auth-page">
-      <div className="auth-background">
-        <div className="auth-shapes">
-          <div className="shape shape-1"></div>
-          <div className="shape shape-2"></div>
-          <div className="shape shape-3"></div>
+    <div className="signup-page">
+      <div className="signup-container">
+        {/* Left side - Image */}
+        <div className="signup-image-section">
+          <img
+            src="src\assets\Gemini_Generated_Image_h921i9h921i9h921.png"
+            alt="Signup Illustration"
+            className="signup-image"
+          />
         </div>
-      </div>
 
-      <div className="container">
-        <div className="auth-container">
-          <div className="auth-card card animate-fadeInUp">
+        {/* Right side - Form */}
+        <div className="signup-form-section">
+          <div className="auth-card">
+            <Link to="/" className="home-link">
+              <i className="fas fa-arrow-left"></i>
+              <span>Back to Home</span>
+            </Link>
             <div className="auth-header">
               <div className="auth-logo">
-                <i className="fas fa-shield-alt"></i>
-                <span>Authenticity Validator</span>
+                <img
+                  src={logoImage}
+                  alt="SatyaPatra Logo"
+                  className="signup-logo"
+                />
               </div>
-              <h1 className="auth-title">Create Account</h1>
-              <p className="auth-subtitle">Join our secure platform for certificate verification</p>
+              <h1 className="auth-title">Institution Registration</h1>
+              <p className="auth-subtitle">Register your institution for certificate management</p>
             </div>
 
             <form onSubmit={handleSubmit} className="auth-form">
@@ -135,27 +185,19 @@ const SignupPage = ({ onLogin }) => {
                 </div>
               )}
 
+              {/* Institution Registration Only */}
               <div className="form-group">
-                <label htmlFor="fullName" className="form-label">
-                  <i className="fas fa-user"></i>
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  id="fullName"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  className="input"
-                  placeholder="Enter your full name"
-                  required
-                />
+                <div className="registration-notice">
+                  <i className="fas fa-university"></i>
+                  <span>Institution Registration</span>
+                </div>
               </div>
 
+              {/* Institute Email field */}
               <div className="form-group">
                 <label htmlFor="email" className="form-label">
                   <i className="fas fa-envelope"></i>
-                  Email Address
+                  Institute Email Address
                 </label>
                 <input
                   type="email"
@@ -164,30 +206,217 @@ const SignupPage = ({ onLogin }) => {
                   value={formData.email}
                   onChange={handleChange}
                   className="input"
-                  placeholder="Enter your email"
+                  placeholder="Enter institute email address"
                   required
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="role" className="form-label">
-                  <i className="fas fa-user-tag"></i>
-                  Role
-                </label>
-                <select
-                  id="role"
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className="select"
-                  required
-                >
-                  <option value="student">Student</option>
-                  <option value="employer">Employer</option>
-                  <option value="institution">Institution</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
+              {/* Institute Information */}
+              <>
+                <div className="form-section-header">
+                  <h3>Institute Information</h3>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="instituteName" className="form-label">
+                      <i className="fas fa-university"></i>
+                      Institute Name
+                    </label>
+                    <input
+                      type="text"
+                      id="instituteName"
+                      name="instituteName"
+                      value={formData.instituteName}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="Full institute name"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="instituteCode" className="form-label">
+                      <i className="fas fa-hashtag"></i>
+                      Institute Code
+                    </label>
+                    <input
+                      type="text"
+                      id="instituteCode"
+                      name="instituteCode"
+                      value={formData.instituteCode}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="Unique institute code"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="instituteType" className="form-label">
+                      <i className="fas fa-building"></i>
+                      Institute Type
+                    </label>
+                    <select
+                      id="instituteType"
+                      name="instituteType"
+                      value={formData.instituteType}
+                      onChange={handleChange}
+                      className="input"
+                      required
+                    >
+                      <option value="">Select type</option>
+                      <option value="university">University</option>
+                      <option value="college">College</option>
+                      <option value="school">School</option>
+                      <option value="training_center">Training Center</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="establishedYear" className="form-label">
+                      <i className="fas fa-calendar"></i>
+                      Established Year
+                    </label>
+                    <input
+                      type="number"
+                      id="establishedYear"
+                      name="establishedYear"
+                      value={formData.establishedYear}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="YYYY"
+                      min="1800"
+                      max={new Date().getFullYear()}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="address" className="form-label">
+                    <i className="fas fa-map-marker-alt"></i>
+                    Address
+                  </label>
+                  <textarea
+                    id="address"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    className="input textarea"
+                    placeholder="Complete address"
+                    rows="3"
+                    required
+                  />
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="city" className="form-label">
+                      <i className="fas fa-city"></i>
+                      City
+                    </label>
+                    <input
+                      type="text"
+                      id="city"
+                      name="city"
+                      value={formData.city}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="City"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="state" className="form-label">
+                      <i className="fas fa-map"></i>
+                      State
+                    </label>
+                    <input
+                      type="text"
+                      id="state"
+                      name="state"
+                      value={formData.state}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="State"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="pincode" className="form-label">
+                      <i className="fas fa-mail-bulk"></i>
+                      Pincode
+                    </label>
+                    <input
+                      type="text"
+                      id="pincode"
+                      name="pincode"
+                      value={formData.pincode}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="Pincode"
+                      pattern="[0-9]{6}"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="website" className="form-label">
+                      <i className="fas fa-globe"></i>
+                      Website
+                    </label>
+                    <input
+                      type="url"
+                      id="website"
+                      name="website"
+                      value={formData.website}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="https://example.com"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="affiliatedUniversity" className="form-label">
+                      <i className="fas fa-graduation-cap"></i>
+                      Affiliated University
+                    </label>
+                    <input
+                      type="text"
+                      id="affiliatedUniversity"
+                      name="affiliatedUniversity"
+                      value={formData.affiliatedUniversity}
+                      onChange={handleChange}
+                      className="input"
+                      placeholder="University name"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="accreditation" className="form-label">
+                    <i className="fas fa-certificate"></i>
+                    Accreditation
+                  </label>
+                  <input
+                    type="text"
+                    id="accreditation"
+                    name="accreditation"
+                    value={formData.accreditation}
+                    onChange={handleChange}
+                    className="input"
+                    placeholder="NAAC, NBA, etc."
+                  />
+                </div>
+              </>
 
               <div className="form-group">
                 <label htmlFor="password" className="form-label">
@@ -207,7 +436,7 @@ const SignupPage = ({ onLogin }) => {
                 {formData.password && (
                   <div className="password-strength">
                     <div className="strength-bar">
-                      <div 
+                      <div
                         className="strength-fill"
                         style={{
                           width: `${(passwordStrength / 5) * 100}%`,
@@ -215,7 +444,7 @@ const SignupPage = ({ onLogin }) => {
                         }}
                       ></div>
                     </div>
-                    <span 
+                    <span
                       className="strength-text"
                       style={{ color: getPasswordStrengthColor(passwordStrength) }}
                     >
@@ -244,6 +473,12 @@ const SignupPage = ({ onLogin }) => {
                   <div className="password-mismatch">
                     <i className="fas fa-exclamation-triangle"></i>
                     Passwords do not match
+                  </div>
+                )}
+                {formData.confirmPassword && formData.password === formData.confirmPassword && formData.password && (
+                  <div className="password-match">
+                    <i className="fas fa-check-circle"></i>
+                    Passwords match
                   </div>
                 )}
               </div>
@@ -287,161 +522,155 @@ const SignupPage = ({ onLogin }) => {
               </p>
             </div>
           </div>
-
-          <div className="auth-illustration animate-slideInRight">
-            <div className="illustration-card">
-              <div className="illustration-icon">
-                <i className="fas fa-graduation-cap"></i>
-              </div>
-              <h3>Join the Future</h3>
-              <p>Be part of the most trusted academic verification platform.</p>
-              <div className="benefits-list">
-                <div className="benefit-item">
-                  <i className="fas fa-check-circle"></i>
-                  <span>Instant Verification</span>
-                </div>
-                <div className="benefit-item">
-                  <i className="fas fa-check-circle"></i>
-                  <span>Secure & Private</span>
-                </div>
-                <div className="benefit-item">
-                  <i className="fas fa-check-circle"></i>
-                  <span>AI-Powered Detection</span>
-                </div>
-                <div className="benefit-item">
-                  <i className="fas fa-check-circle"></i>
-                  <span>24/7 Support</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
       <style jsx>{`
-        .auth-page {
+        .signup-page {
           min-height: 100vh;
+          background: #f8fafc;
           display: flex;
           align-items: center;
-          position: relative;
-          padding: var(--space-20) 0;
+          justify-content: center;
+          padding: 20px;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        .auth-background {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: var(--primary-gradient);
-          z-index: -1;
-        }
-
-        .auth-shapes {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-        }
-
-        .shape {
-          position: absolute;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.1);
-          animation: float 6s ease-in-out infinite;
-        }
-
-        .shape-1 {
-          width: 300px;
-          height: 300px;
-          top: 10%;
-          left: -10%;
-          animation-delay: 0s;
-        }
-
-        .shape-2 {
-          width: 200px;
-          height: 200px;
-          top: 60%;
-          right: -5%;
-          animation-delay: 2s;
-        }
-
-        .shape-3 {
-          width: 150px;
-          height: 150px;
-          bottom: 20%;
-          left: 20%;
-          animation-delay: 4s;
-        }
-
-        .auth-container {
+        .signup-container {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: var(--space-16);
+          max-width: 1200px;
+          width: 100%;
+          min-height: 600px;
+          background: white;
+          border-radius: 12px;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+          border: 1px solid #e5e7eb;
+          overflow: hidden;
+        }
+
+        [data-theme="dark"] .signup-container {
+          background: #1f2937;
+          border-color: #374151;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .signup-image-section {
+          display: flex;
           align-items: center;
-          max-width: 1000px;
-          margin: 0 auto;
+          justify-content: center;
+          background: #f9fafb;
+          padding: 40px;
+          border-right: 1px solid #e5e7eb;
+        }
+
+        [data-theme="dark"] .signup-image-section {
+          background: #111827;
+          border-right-color: #374151;
+        }
+
+        .signup-image {
+          width: 100%;
+          height: auto;
+          max-width: 400px;
+          object-fit: contain;
+          border-radius: 15px;
+        }
+
+        .signup-form-section {
+          padding: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .auth-card {
-          padding: var(--space-8);
-          max-width: 500px;
           width: 100%;
+          max-width: 400px;
         }
 
         .auth-header {
           text-align: center;
-          margin-bottom: var(--space-8);
+          margin-bottom: 30px;
+        }
+
+        .home-link {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: var(--text-secondary);
+          text-decoration: none;
+          font-size: 14px;
+          font-weight: 500;
+          padding: 8px 12px;
+          border-radius: 8px;
+          transition: all 0.3s ease;
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          margin-bottom: 24px;
+          width: fit-content;
+        }
+
+        [data-theme="dark"] .home-link {
+          background: #374151;
+          border-color: #4b5563;
+        }
+
+        .home-link:hover {
+          color: var(--primary-blue);
+          background: rgba(59, 130, 246, 0.1);
+          border-color: rgba(59, 130, 246, 0.2);
+          transform: translateX(-2px);
+        }
+
+        .home-link i {
+          font-size: 12px;
         }
 
         .auth-logo {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: var(--space-2);
-          font-size: var(--font-size-xl);
-          font-weight: 800;
-          color: white;
-          margin-bottom: var(--space-6);
+          margin-bottom: 20px;
         }
 
-        .auth-logo i {
-          color: var(--primary-blue);
-          font-size: var(--font-size-2xl);
+        .signup-logo {
+          height: 90px;
+          width: auto;
+          object-fit: contain;
         }
 
         .auth-title {
-          font-size: var(--font-size-3xl);
-          font-weight: 800;
+          font-size: 28px;
+          font-weight: 700;
           color: var(--text-primary);
-          margin-bottom: var(--space-2);
+          margin-bottom: 8px;
         }
 
         .auth-subtitle {
           color: var(--text-secondary);
-          font-size: var(--font-size-lg);
+          font-size: 16px;
         }
 
         .auth-form {
           display: flex;
           flex-direction: column;
-          gap: var(--space-6);
+          gap: 20px;
         }
 
         .form-group {
           display: flex;
           flex-direction: column;
-          gap: var(--space-2);
+          gap: 8px;
         }
 
         .form-label {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
+          gap: 8px;
           font-weight: 600;
           color: var(--text-primary);
+          font-size: 14px;
         }
 
         .form-label i {
@@ -449,41 +678,66 @@ const SignupPage = ({ onLogin }) => {
           width: 16px;
         }
 
+        .input {
+          padding: 12px 16px;
+          border: 2px solid #e5e7eb;
+          border-radius: 8px;
+          font-size: 16px;
+          background: white;
+          color: var(--text-primary);
+          transition: border-color 0.2s;
+        }
+
+        [data-theme="dark"] .input {
+          background: #374151;
+          border-color: #4b5563;
+        }
+
+        .input:focus {
+          outline: none;
+          border-color: var(--primary-blue);
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
         .error-message {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
-          padding: var(--space-3) var(--space-4);
+          gap: 8px;
+          padding: 12px 16px;
           background: rgba(239, 68, 68, 0.1);
           border: 1px solid rgba(239, 68, 68, 0.3);
-          border-radius: var(--radius-lg);
-          color: var(--error-red);
-          font-size: var(--font-size-sm);
+          border-radius: 8px;
+          color: #ef4444;
+          font-size: 14px;
         }
 
         .password-strength {
           display: flex;
           align-items: center;
-          gap: var(--space-3);
-          margin-top: var(--space-2);
+          gap: 12px;
+          margin-top: 8px;
         }
 
         .strength-bar {
           flex: 1;
           height: 4px;
-          background: var(--bg-tertiary);
-          border-radius: var(--radius-full);
+          background: #e5e7eb;
+          border-radius: 2px;
           overflow: hidden;
+        }
+
+        [data-theme="dark"] .strength-bar {
+          background: #4b5563;
         }
 
         .strength-fill {
           height: 100%;
-          border-radius: var(--radius-full);
-          transition: all var(--transition-normal);
+          border-radius: 2px;
+          transition: all 0.3s;
         }
 
         .strength-text {
-          font-size: var(--font-size-sm);
+          font-size: 12px;
           font-weight: 600;
           min-width: 80px;
         }
@@ -491,22 +745,127 @@ const SignupPage = ({ onLogin }) => {
         .password-mismatch {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
-          color: var(--error-red);
-          font-size: var(--font-size-sm);
-          margin-top: var(--space-2);
+          gap: 8px;
+          color: #ef4444;
+          font-size: 14px;
+          margin-top: 8px;
+        }
+
+        .password-match {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #10b981;
+          font-size: 14px;
+          margin-top: 8px;
+        }
+
+        .registration-notice {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 16px 20px;
+          background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+          color: white;
+          border-radius: 8px;
+          font-weight: 600;
+          font-size: 16px;
+        }
+
+        .registration-notice i {
+          font-size: 20px;
+        }
+
+        .form-section-header {
+          margin: 24px 0 16px 0;
+          padding-bottom: 8px;
+          border-bottom: 2px solid #e5e7eb;
+        }
+
+        [data-theme="dark"] .form-section-header {
+          border-bottom-color: #4b5563;
+        }
+
+        .form-section-header h3 {
+          color: var(--primary-blue);
+          font-size: 18px;
+          font-weight: 600;
+          margin: 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .form-section-header h3::before {
+          content: '';
+          width: 4px;
+          height: 20px;
+          background: var(--primary-blue);
+          border-radius: 2px;
+        }
+
+        .form-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+
+        .form-row.three-col {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+
+        .textarea {
+          resize: vertical;
+          min-height: 80px;
+          font-family: inherit;
+        }
+
+        select.input {
+          cursor: pointer;
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+          background-position: right 12px center;
+          background-repeat: no-repeat;
+          background-size: 16px;
+          padding-right: 40px;
+        }
+
+        [data-theme="dark"] select.input {
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%9ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        }
+
+        @media (max-width: 768px) {
+          .form-row {
+            grid-template-columns: 1fr;
+            gap: 12px;
+          }
+
+          .form-row.three-col {
+            grid-template-columns: 1fr;
+          }
+
+          .signup-form-section {
+            padding: 20px;
+          }
+
+          .auth-form {
+            gap: 16px;
+          }
+
+          .form-section-header {
+            margin: 20px 0 12px 0;
+          }
         }
 
         .form-options {
-          margin: var(--space-2) 0;
+          margin: 8px 0;
         }
 
         .checkbox-label {
           display: flex;
           align-items: flex-start;
-          gap: var(--space-2);
+          gap: 8px;
           cursor: pointer;
-          font-size: var(--font-size-sm);
+          font-size: 14px;
           color: var(--text-secondary);
           line-height: 1.5;
         }
@@ -518,12 +877,18 @@ const SignupPage = ({ onLogin }) => {
         .checkmark {
           width: 18px;
           height: 18px;
-          border: 2px solid var(--glass-border);
-          border-radius: var(--radius-sm);
+          border: 2px solid #e5e7eb;
+          border-radius: 4px;
           position: relative;
-          transition: all var(--transition-normal);
+          transition: all 0.2s;
           flex-shrink: 0;
           margin-top: 2px;
+          background: white;
+        }
+
+        [data-theme="dark"] .checkmark {
+          border-color: #4b5563;
+          background: #374151;
         }
 
         .checkbox-label input[type="checkbox"]:checked + .checkmark {
@@ -546,120 +911,92 @@ const SignupPage = ({ onLogin }) => {
           color: var(--primary-blue);
           text-decoration: none;
           font-weight: 600;
-          transition: color var(--transition-normal);
         }
 
         .terms-link:hover {
-          color: var(--primary-indigo);
+          text-decoration: underline;
+        }
+
+        .btn {
+          padding: 12px 24px;
+          border: none;
+          border-radius: 8px;
+          font-size: 16px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .btn-primary {
+          background: var(--primary-blue);
+          color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+          background: #2563eb;
+          transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+          background: #9ca3af;
+          cursor: not-allowed;
         }
 
         .auth-submit {
           width: 100%;
-          margin-top: var(--space-4);
+          margin-top: 16px;
         }
 
-        .auth-submit:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid transparent;
+          border-top: 2px solid currentColor;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
 
         .auth-footer {
           text-align: center;
-          margin-top: var(--space-6);
-          padding-top: var(--space-6);
-          border-top: 1px solid var(--glass-border);
+          margin-top: 24px;
+          padding-top: 24px;
+          border-top: 1px solid #e5e7eb;
+        }
+
+        [data-theme="dark"] .auth-footer {
+          border-top-color: #4b5563;
         }
 
         .auth-link {
           color: var(--primary-blue);
           text-decoration: none;
           font-weight: 600;
-          transition: color var(--transition-normal);
         }
 
         .auth-link:hover {
-          color: var(--primary-indigo);
-        }
-
-        .auth-illustration {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-        }
-
-        .illustration-card {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(10px);
-          border-radius: var(--radius-2xl);
-          padding: var(--space-8);
-          text-align: center;
-          max-width: 400px;
-          width: 100%;
-          box-shadow: var(--shadow-2xl);
-        }
-
-        .illustration-icon {
-          width: 80px;
-          height: 80px;
-          background: var(--primary-gradient);
-          border-radius: var(--radius-2xl);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto var(--space-6);
-        }
-
-        .illustration-icon i {
-          font-size: var(--font-size-3xl);
-          color: white;
-        }
-
-        .illustration-card h3 {
-          font-size: var(--font-size-2xl);
-          font-weight: 700;
-          color: var(--text-primary);
-          margin-bottom: var(--space-4);
-        }
-
-        .illustration-card p {
-          color: var(--text-secondary);
-          margin-bottom: var(--space-6);
-          line-height: 1.6;
-        }
-
-        .benefits-list {
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-3);
-        }
-
-        .benefit-item {
-          display: flex;
-          align-items: center;
-          gap: var(--space-3);
-          padding: var(--space-2);
-          background: var(--glass-bg);
-          border-radius: var(--radius-lg);
-        }
-
-        .benefit-item i {
-          color: var(--success-green);
-          width: 20px;
-        }
-
-        .benefit-item span {
-          font-weight: 500;
-          color: var(--text-primary);
+          text-decoration: underline;
         }
 
         @media (max-width: 768px) {
-          .auth-container {
+          .signup-container {
             grid-template-columns: 1fr;
-            gap: var(--space-8);
           }
 
-          .auth-card {
-            padding: var(--space-6);
+          .signup-image-section {
+            display: none;
+          }
+
+          .signup-form-section {
+            padding: 20px;
           }
         }
       `}</style>

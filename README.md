@@ -1,4 +1,4 @@
-# Authenticity Validator for Academia
+# SatyaPatra for Academia
 
 A modern, futuristic, and professional frontend UI for a web application that provides secure, scalable, and AI-powered verification for academic certificates. Built with React, Vite, and modern CSS with glassmorphism effects.
 
@@ -82,13 +82,14 @@ The application is fully responsive with breakpoints:
 ### Prerequisites
 - Node.js 16+ 
 - npm or yarn
+ - Supabase project (URL + service role key)
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd authenticity-validator-academia
+   cd satyapatra-academia
    ```
 
 2. **Install dependencies**
@@ -96,8 +97,28 @@ The application is fully responsive with breakpoints:
    npm install
    ```
 
-3. **Start development server**
+3. **Configure environment for backend**
+   Create a `.env` file at the project root with:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `JWT_SECRET` (access token secret)
+   - `JWT_ACCESS_EXPIRES_IN` (e.g., `15m`)
+   - `JWT_REFRESH_SECRET`
+   - `JWT_REFRESH_EXPIRES_IN` (e.g., `7d`)
+   - `SESSION_SECRET`
+   - `ALLOWED_ORIGINS` (comma-separated, e.g., `http://localhost:5173`)
+
+4. **Run Supabase migration**
+   - Open `server/migrations/001_schema.sql` in Supabase SQL editor and run it.
+
+5. **Seed demo data**
    ```bash
+   node server/scripts/seed-supabase.js
+   ```
+
+6. **Start backend and frontend**
+   ```bash
+   npm run server
    npm run dev
    ```
 
@@ -129,6 +150,11 @@ src/
 │   └── ProfileSettings.jsx
 ├── styles/             # Global styles
 │   └── global.css      # Design system and utilities
+├── server/             # Express backend (DigiLocker integration)
+│   ├── index.js        # Server bootstrap
+│   ├── config.js       # Env-driven config
+│   ├── routes/         # auth, user, files, meta
+│   └── utils/          # http helpers
 ├── App.jsx             # Main app component
 └── main.jsx            # Entry point
 ```

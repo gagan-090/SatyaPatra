@@ -1,15 +1,27 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import logoImage from '../assets/Gemini_Generated_Image_n6okrpn6okrpn6ok-removebg-preview.png';
 
-const LoginPage = ({ onLogin }) => {
+const LoginPage = () => {
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
-    role: 'student'
+    password: ''
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+  const { signIn } = useAuth();
+
+  // Check for success message from signup
+  useState(() => {
+    if (location.state?.notice) {
+      setSuccess(location.state.notice);
+    }
+
+  }, [location.state]);
 
   const handleChange = (e) => {
     setFormData({
@@ -23,67 +35,86 @@ const LoginPage = ({ onLogin }) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
+    setSuccess('');
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Mock login logic
-      const mockUser = {
-        id: 1,
-        name: 'John Doe',
-        email: formData.email,
-        role: formData.role,
-        avatar: null
-      };
+      const { data, error } = await signIn(formData.email, formData.password);
 
-      onLogin(mockUser);
-      
-      // Redirect based on role
-      const redirectPath = getRedirectPath(formData.role);
-      navigate(redirectPath);
+      if (error) {
+        throw error;
+      }
+
+      if (data?.user) {
+        console.log('Login successful:', data.user);
+        console.log('User data:', data.userData);
+        
+        // Verify user is student
+        if (data.userData?.userType !== 'student') {
+          throw new Error('Access denied. Student credentials required.');
+        }
+        
+        setSuccess('Student login successful!');
+        
+        // Navigate to student portal after a brief delay
+        setTimeout(() => {
+          navigate('/student-portal');
+        }, 1000);
+      }
     } catch (err) {
-      setError('Invalid email or password. Please try again.');
+      console.error('Login error:', err);
+      setError(err.message || 'Login failed. Please check your credentials.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getRedirectPath = (role) => {
-    switch (role) {
+  const handleForgotPassword = () => {
+    navigate('/forgot-password');
+  };
+
+  // Helper function to determine redirect path based on user type
+  const getRedirectPath = (userType) => {
+    switch (userType) {
       case 'admin':
         return '/admin';
-      case 'institution':
+      case 'institute':
         return '/institution';
-      case 'employer':
-        return '/verify';
       case 'student':
-        return '/verify';
+        return '/student-portal';
       default:
-        return '/';
+        return '/student-portal';
     }
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-background">
-        <div className="auth-shapes">
-          <div className="shape shape-1"></div>
-          <div className="shape shape-2"></div>
-          <div className="shape shape-3"></div>
+    <div className="login-page">
+      <div className="login-container">
+        {/* Left side - Image */}
+        <div className="login-image-section">
+          <img
+            src="src\assets\Gemini_Generated_Image_t98e9lt98e9lt98e-removebg-preview.png"
+            alt="Login Illustration"
+            className="login-image"
+          />
         </div>
-      </div>
 
-      <div className="container">
-        <div className="auth-container">
-          <div className="auth-card card animate-fadeInUp">
+        {/* Right side - Form */}
+        <div className="login-form-section">
+          <div className="auth-card">
+            <Link to="/" className="home-link">
+              <i className="fas fa-arrow-left"></i>
+              <span>Back to Home</span>
+            </Link>
             <div className="auth-header">
               <div className="auth-logo">
-                <i className="fas fa-shield-alt"></i>
-                <span>Authenticity Validator</span>
+                <img
+                  src={logoImage}
+                  alt="SatyaPatra Logo"
+                  className="login-logo"
+                />
               </div>
-              <h1 className="auth-title">Welcome Back</h1>
-              <p className="auth-subtitle">Sign in to your account to continue</p>
+              <h1 className="auth-title">Student Portal</h1>
+              <p className="auth-subtitle">Sign in to your student account</p>
             </div>
 
             <form onSubmit={handleSubmit} className="auth-form">
@@ -94,10 +125,19 @@ const LoginPage = ({ onLogin }) => {
                 </div>
               )}
 
+              {success && (
+                <div className="success-message">
+                  <i className="fas fa-check-circle"></i>
+                  {success}
+                </div>
+              )}
+
+
+
               <div className="form-group">
                 <label htmlFor="email" className="form-label">
                   <i className="fas fa-envelope"></i>
-                  Email Address
+                  Student Email Address
                 </label>
                 <input
                   type="email"
@@ -106,7 +146,7 @@ const LoginPage = ({ onLogin }) => {
                   value={formData.email}
                   onChange={handleChange}
                   className="input"
-                  placeholder="Enter your email"
+                  placeholder="Enter student email"
                   required
                 />
               </div>
@@ -128,35 +168,14 @@ const LoginPage = ({ onLogin }) => {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="role" className="form-label">
-                  <i className="fas fa-user-tag"></i>
-                  Role
-                </label>
-                <select
-                  id="role"
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className="select"
-                  required
+              <div className="forgot-password">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="forgot-link"
                 >
-                  <option value="student">Student</option>
-                  <option value="employer">Employer</option>
-                  <option value="institution">Institution</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-
-              <div className="form-options">
-                <label className="checkbox-label">
-                  <input type="checkbox" />
-                  <span className="checkmark"></span>
-                  Remember me
-                </label>
-                <Link to="/forgot-password" className="forgot-link">
-                  Forgot Password?
-                </Link>
+                  Forgot your password?
+                </button>
               </div>
 
               <button
@@ -171,8 +190,8 @@ const LoginPage = ({ onLogin }) => {
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-sign-in-alt"></i>
-                    Sign In
+                    <i className="fas fa-graduation-cap"></i>
+                    Sign In as Student
                   </>
                 )}
               </button>
@@ -180,164 +199,168 @@ const LoginPage = ({ onLogin }) => {
 
             <div className="auth-footer">
               <p>
-                Don't have an account?{' '}
-                <Link to="/signup" className="auth-link">
-                  Sign up here
+                <Link to="/institution-login" className="auth-link">
+                  Institution Login
+                </Link>
+                {' | '}
+                <Link to="/admin-login" className="auth-link">
+                  Admin Login
                 </Link>
               </p>
-            </div>
-          </div>
-
-          <div className="auth-illustration animate-slideInRight">
-            <div className="illustration-card">
-              <div className="illustration-icon">
-                <i className="fas fa-graduation-cap"></i>
-              </div>
-              <h3>Secure Access</h3>
-              <p>Your academic credentials are protected with enterprise-grade security.</p>
-              <div className="security-features">
-                <div className="security-item">
-                  <i className="fas fa-shield-alt"></i>
-                  <span>2FA Authentication</span>
-                </div>
-                <div className="security-item">
-                  <i className="fas fa-lock"></i>
-                  <span>Encrypted Data</span>
-                </div>
-                <div className="security-item">
-                  <i className="fas fa-eye"></i>
-                  <span>Privacy Protected</span>
-                </div>
-              </div>
+              <p style={{ marginTop: '12px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+                Students receive login credentials from their institution
+              </p>
             </div>
           </div>
         </div>
       </div>
 
       <style jsx>{`
-        .auth-page {
+        .login-page {
           min-height: 100vh;
+          background: #f8fafc;
           display: flex;
           align-items: center;
-          position: relative;
-          padding: var(--space-20) 0;
+          justify-content: center;
+          padding: 20px;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        .auth-background {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: var(--primary-gradient);
-          z-index: -1;
-        }
-
-        .auth-shapes {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-        }
-
-        .shape {
-          position: absolute;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.1);
-          animation: float 6s ease-in-out infinite;
-        }
-
-        .shape-1 {
-          width: 300px;
-          height: 300px;
-          top: 10%;
-          left: -10%;
-          animation-delay: 0s;
-        }
-
-        .shape-2 {
-          width: 200px;
-          height: 200px;
-          top: 60%;
-          right: -5%;
-          animation-delay: 2s;
-        }
-
-        .shape-3 {
-          width: 150px;
-          height: 150px;
-          bottom: 20%;
-          left: 20%;
-          animation-delay: 4s;
-        }
-
-        .auth-container {
+        .login-container {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: var(--space-16);
+          max-width: 1200px;
+          width: 100%;
+          min-height: 600px;
+          background: white;
+          border-radius: 12px;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+          border: 1px solid #e5e7eb;
+          overflow: hidden;
+        }
+
+        [data-theme="dark"] .login-container {
+          background: #1f2937;
+          border-color: #374151;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-image-section {
+          display: flex;
           align-items: center;
-          max-width: 1000px;
-          margin: 0 auto;
+          justify-content: center;
+          background: #f9fafb;
+          padding: 40px;
+          border-right: 1px solid #e5e7eb;
+        }
+
+        [data-theme="dark"] .login-image-section {
+          background: #111827;
+          border-right-color: #374151;
+        }
+
+        .login-image {
+          width: 100%;
+          height: auto;
+          max-width: 400px;
+          object-fit: cover;
+          border-radius: 15px;
+        }
+
+        .login-form-section {
+          padding: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
         .auth-card {
-          padding: var(--space-8);
-          max-width: 500px;
           width: 100%;
+          max-width: 400px;
         }
 
         .auth-header {
           text-align: center;
-          margin-bottom: var(--space-8);
+          margin-bottom: 30px;
+        }
+
+        .home-link {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: var(--text-secondary);
+          text-decoration: none;
+          font-size: 14px;
+          font-weight: 500;
+          padding: 8px 12px;
+          border-radius: 8px;
+          transition: all 0.3s ease;
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          margin-bottom: 24px;
+          width: fit-content;
+        }
+
+        [data-theme="dark"] .home-link {
+          background: #374151;
+          border-color: #4b5563;
+        }
+
+        .home-link:hover {
+          color: var(--primary-blue);
+          background: rgba(59, 130, 246, 0.1);
+          border-color: rgba(59, 130, 246, 0.2);
+          transform: translateX(-2px);
+        }
+
+        .home-link i {
+          font-size: 12px;
         }
 
         .auth-logo {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: var(--space-2);
-          font-size: var(--font-size-xl);
-          font-weight: 800;
-          color: white;
-          margin-bottom: var(--space-6);
+          margin-bottom: 20px;
         }
 
-        .auth-logo i {
-          color: var(--primary-blue);
-          font-size: var(--font-size-2xl);
+        .login-logo {
+          height: 90px;
+          width: auto;
+          object-fit: contain;
         }
 
         .auth-title {
-          font-size: var(--font-size-3xl);
-          font-weight: 800;
+          font-size: 28px;
+          font-weight: 700;
           color: var(--text-primary);
-          margin-bottom: var(--space-2);
+          margin-bottom: 8px;
         }
 
         .auth-subtitle {
           color: var(--text-secondary);
-          font-size: var(--font-size-lg);
+          font-size: 16px;
         }
 
         .auth-form {
           display: flex;
           flex-direction: column;
-          gap: var(--space-6);
+          gap: 20px;
         }
 
         .form-group {
           display: flex;
           flex-direction: column;
-          gap: var(--space-2);
+          gap: 8px;
         }
 
         .form-label {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
+          gap: 8px;
           font-weight: 600;
           color: var(--text-primary);
+          font-size: 14px;
         }
 
         .form-label i {
@@ -345,183 +368,163 @@ const LoginPage = ({ onLogin }) => {
           width: 16px;
         }
 
+        .input {
+          padding: 12px 16px;
+          border: 2px solid #e5e7eb;
+          border-radius: 8px;
+          font-size: 16px;
+          background: white;
+          color: var(--text-primary);
+          transition: border-color 0.2s;
+        }
+
+        [data-theme="dark"] .input {
+          background: #374151;
+          border-color: #4b5563;
+        }
+
+        .input:focus {
+          outline: none;
+          border-color: var(--primary-blue);
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        select.input {
+          cursor: pointer;
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+          background-position: right 12px center;
+          background-repeat: no-repeat;
+          background-size: 16px;
+          padding-right: 40px;
+        }
+
+        [data-theme="dark"] select.input {
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%9ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        }
+
         .error-message {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
-          padding: var(--space-3) var(--space-4);
+          gap: 8px;
+          padding: 12px 16px;
           background: rgba(239, 68, 68, 0.1);
           border: 1px solid rgba(239, 68, 68, 0.3);
-          border-radius: var(--radius-lg);
-          color: var(--error-red);
-          font-size: var(--font-size-sm);
+          border-radius: 8px;
+          color: #ef4444;
+          font-size: 14px;
         }
 
-        .form-options {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin: var(--space-2) 0;
-        }
-
-        .checkbox-label {
+        .success-message {
           display: flex;
           align-items: center;
-          gap: var(--space-2);
-          cursor: pointer;
-          font-size: var(--font-size-sm);
-          color: var(--text-secondary);
+          gap: 8px;
+          padding: 12px 16px;
+          background: rgba(16, 185, 129, 0.1);
+          border: 1px solid rgba(16, 185, 129, 0.3);
+          border-radius: 8px;
+          color: #10b981;
+          font-size: 14px;
         }
 
-        .checkbox-label input[type="checkbox"] {
-          display: none;
-        }
-
-        .checkmark {
-          width: 18px;
-          height: 18px;
-          border: 2px solid var(--glass-border);
-          border-radius: var(--radius-sm);
-          position: relative;
-          transition: all var(--transition-normal);
-        }
-
-        .checkbox-label input[type="checkbox"]:checked + .checkmark {
-          background: var(--primary-blue);
-          border-color: var(--primary-blue);
-        }
-
-        .checkbox-label input[type="checkbox"]:checked + .checkmark::after {
-          content: '✓';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          color: white;
-          font-size: 12px;
-          font-weight: bold;
+        .forgot-password {
+          text-align: right;
+          margin-top: -8px;
+          margin-bottom: 8px;
         }
 
         .forgot-link {
+          background: none;
+          border: none;
           color: var(--primary-blue);
+          font-size: 14px;
+          cursor: pointer;
           text-decoration: none;
-          font-size: var(--font-size-sm);
-          font-weight: 500;
-          transition: color var(--transition-normal);
         }
 
         .forgot-link:hover {
-          color: var(--primary-indigo);
+          text-decoration: underline;
+        }
+
+        .btn {
+          padding: 12px 24px;
+          border: none;
+          border-radius: 8px;
+          font-size: 16px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .btn-primary {
+          background: var(--primary-blue);
+          color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+          background: #2563eb;
+          transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+          background: #9ca3af;
+          cursor: not-allowed;
         }
 
         .auth-submit {
           width: 100%;
-          margin-top: var(--space-4);
+          margin-top: 16px;
+        }
+
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid transparent;
+          border-top: 2px solid currentColor;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
         }
 
         .auth-footer {
           text-align: center;
-          margin-top: var(--space-6);
-          padding-top: var(--space-6);
-          border-top: 1px solid var(--glass-border);
+          margin-top: 24px;
+          padding-top: 24px;
+          border-top: 1px solid #e5e7eb;
+        }
+
+        [data-theme="dark"] .auth-footer {
+          border-top-color: #4b5563;
         }
 
         .auth-link {
           color: var(--primary-blue);
           text-decoration: none;
           font-weight: 600;
-          transition: color var(--transition-normal);
         }
 
         .auth-link:hover {
-          color: var(--primary-indigo);
-        }
-
-        .auth-illustration {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-        }
-
-        .illustration-card {
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(10px);
-          border-radius: var(--radius-2xl);
-          padding: var(--space-8);
-          text-align: center;
-          max-width: 400px;
-          width: 100%;
-          box-shadow: var(--shadow-2xl);
-        }
-
-        .illustration-icon {
-          width: 80px;
-          height: 80px;
-          background: var(--primary-gradient);
-          border-radius: var(--radius-2xl);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto var(--space-6);
-        }
-
-        .illustration-icon i {
-          font-size: var(--font-size-3xl);
-          color: white;
-        }
-
-        .illustration-card h3 {
-          font-size: var(--font-size-2xl);
-          font-weight: 700;
-          color: var(--text-primary);
-          margin-bottom: var(--space-4);
-        }
-
-        .illustration-card p {
-          color: var(--text-secondary);
-          margin-bottom: var(--space-6);
-          line-height: 1.6;
-        }
-
-        .security-features {
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-3);
-        }
-
-        .security-item {
-          display: flex;
-          align-items: center;
-          gap: var(--space-3);
-          padding: var(--space-2);
-          background: var(--glass-bg);
-          border-radius: var(--radius-lg);
-        }
-
-        .security-item i {
-          color: var(--success-green);
-          width: 20px;
-        }
-
-        .security-item span {
-          font-weight: 500;
-          color: var(--text-primary);
+          text-decoration: underline;
         }
 
         @media (max-width: 768px) {
-          .auth-container {
+          .login-container {
             grid-template-columns: 1fr;
-            gap: var(--space-8);
           }
 
-          .auth-card {
-            padding: var(--space-6);
+          .login-image-section {
+            display: none;
           }
 
-          .form-options {
-            flex-direction: column;
-            gap: var(--space-3);
-            align-items: flex-start;
+          .login-form-section {
+            padding: 20px;
           }
         }
       `}</style>

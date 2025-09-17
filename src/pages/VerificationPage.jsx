@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { uploadFile } from '../api/files.js';
 import { useNavigate } from 'react-router-dom';
 
 const VerificationPage = ({ user }) => {
@@ -52,28 +53,25 @@ const VerificationPage = ({ user }) => {
     setIsVerifying(true);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Mock verification result
-      const mockResult = {
-        id: 'VER-' + Date.now(),
-        status: Math.random() > 0.3 ? 'verified' : Math.random() > 0.5 ? 'suspicious' : 'forged',
-        confidence: Math.floor(Math.random() * 40) + 60,
-        details: {
-          studentName: formData.studentName || 'John Doe',
-          rollNo: formData.rollNo || 'CS2024001',
-          course: 'Computer Science Engineering',
-          issueDate: '2024-06-15',
-          issuingInstitution: 'University of Technology',
-          grade: 'A+',
-          cgpa: '8.5'
-        },
-        mismatchedFields: Math.random() > 0.7 ? ['rollNo', 'issueDate'] : []
-      };
-
-      // Navigate to report page
-      navigate(`/report/${mockResult.id}`, { state: { result: mockResult } });
+      if (verificationMethod === 'upload' && uploadedFile) {
+        const body = new FormData();
+        body.append('file', uploadedFile);
+        const report = await uploadFile(body);
+        navigate(`/report/${report.id}`, { state: { result: report } });
+      } else {
+        const result = {
+          id: 'VER-' + Date.now(),
+          status: 'suspicious',
+          confidence: 70,
+          details: {
+            studentName: formData.studentName,
+            rollNo: formData.rollNo,
+            certificateId: formData.certificateId
+          },
+          mismatchedFields: []
+        };
+        navigate(`/report/${result.id}`, { state: { result } });
+      }
     } catch (error) {
       console.error('Verification failed:', error);
     } finally {
